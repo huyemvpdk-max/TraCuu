@@ -141,9 +141,18 @@ export default function SettingsTab({
               value={settings.geminiModel}
               onChange={(e) => onUpdateSettings({ ...settings, geminiModel: e.target.value })}
             >
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh & khuyên dùng)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận sâu hơn)</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-3.5-flash-lite">
+                gemini-3.5-flash-lite (Khuyên dùng · Nhanh nhất, đọc ảnh &amp; PDF)
+              </option>
+              <option value="gemini-3.1-flash-lite">
+                gemini-3.1-flash-lite (Rút gọn · Chi phí thấp)
+              </option>
+              <option value="gemini-3.8-flash">
+                gemini-3.8-flash (Cân bằng · Thay cho 2.5 Pro)
+              </option>
+              <option value="gemini-4-hydrogen">
+                gemini-4-hydrogen (Gemini 4 · Suy luận phức tạp)
+              </option>
             </select>
           </div>
 

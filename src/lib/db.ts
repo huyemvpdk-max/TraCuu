@@ -235,9 +235,22 @@ export async function clearAllUserData(): Promise<void> {
   });
 }
 
+const VALID_GEMINI_MODELS = new Set([
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-4-hydrogen',
+]);
+
+const LEGACY_GEMINI_MODEL_MAP: Record<string, string> = {
+  'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.0-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+};
+
 export const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   useAiWhenAvailable: true,
   theme: 'system',
 };
@@ -248,9 +261,15 @@ export function loadSettings(): AppSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const rawModel = parsed.geminiModel || DEFAULT_SETTINGS.geminiModel;
+    const mappedModel = LEGACY_GEMINI_MODEL_MAP[rawModel] || rawModel;
+    const geminiModel = VALID_GEMINI_MODELS.has(mappedModel)
+      ? mappedModel
+      : DEFAULT_SETTINGS.geminiModel;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      geminiModel,
     };
   } catch {
     return DEFAULT_SETTINGS;
