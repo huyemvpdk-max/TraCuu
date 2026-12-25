@@ -45,8 +45,16 @@ interface SearchTabProps {
   onNotify: (msg: string) => void;
 }
 
-function HighlightedText({ text, tokens }: { text: string; tokens: string[] }) {
-  const segs = useMemo(() => highlightSegments(text, tokens), [text, tokens]);
+function HighlightedText({
+  text,
+  tokens,
+  fullPhrase,
+}: {
+  text: string;
+  tokens: string[];
+  fullPhrase?: string;
+}) {
+  const segs = useMemo(() => highlightSegments(text, tokens, fullPhrase), [text, tokens, fullPhrase]);
   return (
     <>
       {segs.map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : <React.Fragment key={i}>{s.text}</React.Fragment>))}
@@ -648,7 +656,7 @@ export default function SearchTab({
             <>
               <div className="answer-banner" style={{ marginBottom: 8 }}>
                 <div style={{ fontSize: 15, fontWeight: 500, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                  <HighlightedText text={activeChunk.text} tokens={result.queryTokens} />
+                  <HighlightedText text={activeChunk.text} tokens={result.queryTokens} fullPhrase={result.stem} />
                 </div>
                 <div className="result-source">
                   <MapPin size={13} />
@@ -665,7 +673,7 @@ export default function SearchTab({
                 )}
                 <p className="context-para main">
                   <strong>{activeChunk.loc}:</strong>{' '}
-                  <HighlightedText text={activeChunk.text} tokens={result.queryTokens} />
+                  <HighlightedText text={activeChunk.text} tokens={result.queryTokens} fullPhrase={result.stem} />
                 </p>
                 {nextChunk && nextChunk.fileId === activeChunk.fileId && (
                   <p className="context-para">
@@ -679,6 +687,7 @@ export default function SearchTab({
                 prevChunk={prevChunk}
                 nextChunk={nextChunk}
                 queryTokens={result.queryTokens}
+                fullPhrase={result.stem}
                 onNotify={onNotify}
               />
             </>

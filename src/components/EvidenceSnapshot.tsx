@@ -17,6 +17,7 @@ interface EvidenceSnapshotProps {
   prevChunk?: Chunk;
   nextChunk?: Chunk;
   queryTokens: string[];
+  fullPhrase?: string;
   onNotify: (msg: string) => void;
 }
 
@@ -25,6 +26,7 @@ export default function EvidenceSnapshot({
   prevChunk,
   nextChunk,
   queryTokens,
+  fullPhrase,
   onNotify,
 }: EvidenceSnapshotProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -52,11 +54,11 @@ export default function EvidenceSnapshot({
         let canvas: HTMLCanvasElement;
 
         if (blob && ext === 'pdf') {
-          canvas = await renderPdfSnapshot(blob, chunk, queryTokens);
+          canvas = await renderPdfSnapshot(blob, chunk, queryTokens, fullPhrase);
         } else if (blob && blob.type.startsWith('image/')) {
           canvas = await renderImageSnapshot(blob, chunk);
         } else {
-          canvas = renderTextSnapshot(chunk, prevChunk, nextChunk, queryTokens);
+          canvas = renderTextSnapshot(chunk, prevChunk, nextChunk, queryTokens, fullPhrase);
           if (!blob && ext === 'pdf') {
             setNeedsPdfRelink(true);
           }
@@ -72,7 +74,7 @@ export default function EvidenceSnapshot({
       } catch (e) {
         if (cancelled) return;
         try {
-          const fallback = renderTextSnapshot(chunk, prevChunk, nextChunk, queryTokens);
+          const fallback = renderTextSnapshot(chunk, prevChunk, nextChunk, queryTokens, fullPhrase);
           fallback.className = 'snapshot-canvas';
           canvasRef.current = fallback;
           if (containerRef.current) {
@@ -92,7 +94,7 @@ export default function EvidenceSnapshot({
     return () => {
       cancelled = true;
     };
-  }, [chunk, prevChunk, nextChunk, queryTokens, relinkTick]);
+  }, [chunk, prevChunk, nextChunk, queryTokens, fullPhrase, relinkTick]);
 
   const handleDownload = async () => {
     if (!canvasRef.current) return;

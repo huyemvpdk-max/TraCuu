@@ -34,7 +34,8 @@ function addHeaderLabel(sourceCanvas: HTMLCanvasElement, chunk: Chunk): HTMLCanv
 export async function renderPdfSnapshot(
   blob: Blob,
   chunk: Chunk,
-  queryTokens: string[]
+  queryTokens: string[],
+  fullPhrase?: string
 ): Promise<HTMLCanvasElement> {
   const pdfjsLib = await ensurePdfJs();
   const pageNum = Number(chunk.loc.match(/\d+/)?.[0] || 1);
@@ -55,7 +56,7 @@ export async function renderPdfSnapshot(
   const tc = await page.getTextContent();
   const allRects: Array<[number, number, number, number]> = [];
   const hitRects: Array<[number, number, number, number]> = [];
-  const ranges = findHighlightRanges(chunk.text, queryTokens);
+  const ranges = findHighlightRanges(chunk.text, queryTokens, fullPhrase);
   let pos = 0;
 
   for (const item of tc.items as Array<{ str: string; width: number; transform: number[] }>) {
@@ -120,7 +121,8 @@ export function renderTextSnapshot(
   chunk: Chunk,
   prevChunk: Chunk | undefined,
   nextChunk: Chunk | undefined,
-  queryTokens: string[]
+  queryTokens: string[],
+  fullPhrase?: string
 ): HTMLCanvasElement {
   const width = 980;
   const pad = 36;
@@ -147,7 +149,7 @@ export function renderTextSnapshot(
 
     const mask = new Uint8Array(seg.chunk.text.length);
     if (seg.main) {
-      for (const [a, b] of findHighlightRanges(seg.chunk.text, queryTokens)) {
+      for (const [a, b] of findHighlightRanges(seg.chunk.text, queryTokens, fullPhrase)) {
         mask.fill(1, a, b);
       }
     }

@@ -80,50 +80,104 @@ export function plainTokens(str: string): string[] {
   ];
 }
 
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function isWordChar(ch: string | undefined): boolean {
+  return !!ch && /[\p{L}\p{N}]/u.test(ch);
+}
+
 /**
- * Finds character ranges [start, end] matching query tokens inside text.
- * Prefers exact diacritic matches when the query token has diacritics.
+ * Finds character ranges [start, end] matching the full phrase (including stopwords)
+ * and/or individual query tokens inside text.
  */
-export function findHighlightRanges(text: string, queryTokens: string[]): Array<[number, number]> {
-  if (!queryTokens.length) return [];
-  const targets = queryTokens.map((w) => {
-    const nfc = w.normalize('NFC');
-    const nrm = normalizeText(nfc);
-    return { w: nfc, n: nrm, hasDiacritic: nrm !== nfc };
-  });
+export function findHighlightRanges(
+  text: string,
+  queryTokens: string[],
+  fullPhrase?: string
+): Array<[number, number]> {
+  const phraseRanges: Array<[number, number]> = [];
+  const trimmedPhrase = (fullPhrase || '').trim().replace(/\s+/g, ' ');
 
-  const hits: Array<[number, number]> = [];
-  for (const m of text.matchAll(/[\p{L}\p{N}]+/gu)) {
-    const idx = m.index ?? 0;
-    const raw = m[0];
-    const lo = raw.normalize('NFC').toLowerCase();
-    const no = normalizeText(raw);
-    if (targets.some((t) => (t.hasDiacritic ? lo === t.w : no === t.n))) {
-      hits.push([idx, idx + raw.length]);
+  if (trimmedPhrase.length >= 4 && /\s/.test(trimmedPhrase)) {
+    const normPhrase = normalizeText(trimmedPhrase);
+    const normText = normalizeText(text);
+    const pattern = normPhrase
+      .split(' ')
+      .filter(Boolean)
+      .map(escapeRegex)
+      .join('\\s+');
+    if (pattern) {
+      const re = new RegExp(pattern, 'g');
+      for (const m of normText.matchAll(re)) {
+        const start = m.index ?? 0;
+        const end = start + m[0].length;
+        if (!isWordChar(text[start - 1]) && !isWordChar(text[end])) {
+          phraseRanges.push([start, end]);
+        }
+      }
     }
   }
 
-  // Merge adjacent hits separated only by spaces or simple punctuation
-  const runs: Array<[number, number, number]> = [];
-  let cur: [number, number, number] | null = null;
-  for (const r of hits) {
-    if (cur && /^[\s,\-–]*$/.test(text.slice(cur[1], r[0]))) {
-      cur[1] = r[1];
-      cur[2] += 1;
+  let tokenRanges: Array<[number, number]> = [];
+  if (queryTokens.length) {
+    const targets = queryTokens.map((w) => {
+      const nfc = w.normalize('NFC');
+      const nrm = normalizeText(nfc);
+      return { w: nfc, n: nrm, hasDiacritic: nrm !== nfc };
+    });
+
+    const hits: Array<[number, number]> = [];
+    for (const m of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+      const idx = m.index ?? 0;
+      const raw = m[0];
+      const lo = raw.normalize('NFC').toLowerCase();
+      const no = normalizeText(raw);
+      if (targets.some((t) => (t.hasDiacritic ? lo === t.w : no === t.n))) {
+        hits.push([idx, idx + raw.length]);
+      }
+    }
+
+    // Merge adjacent hits separated only by spaces or simple punctuation
+    const runs: Array<[number, number, number]> = [];
+    let cur: [number, number, number] | null = null;
+    for (const r of hits) {
+      if (cur && /^[\s,\-–]*$/.test(text.slice(cur[1], r[0]))) {
+        cur[1] = r[1];
+        cur[2] += 1;
+      } else {
+        cur = [r[0], r[1], 1];
+        runs.push(cur);
+      }
+    }
+    const multi = runs.filter((r) => r[2] > 1);
+    tokenRanges = (multi.length ? multi : runs).map((r) => [r[0], r[1]]);
+  }
+
+  const all = [...phraseRanges, ...tokenRanges].sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  if (!all.length) return [];
+
+  // Merge overlapping or directly adjacent ranges
+  const merged: Array<[number, number]> = [all[0]];
+  for (let i = 1; i < all.length; i++) {
+    const prev = merged[merged.length - 1];
+    const next = all[i];
+    if (next[0] <= prev[1]) {
+      prev[1] = Math.max(prev[1], next[1]);
     } else {
-      cur = [r[0], r[1], 1];
-      runs.push(cur);
+      merged.push([next[0], next[1]]);
     }
   }
-  const multi = runs.filter((r) => r[2] > 1);
-  return (multi.length ? multi : runs).map((r) => [r[0], r[1]]);
+  return merged;
 }
 
 export function highlightSegments(
   text: string,
-  queryTokens: string[]
+  queryTokens: string[],
+  fullPhrase?: string
 ): Array<{ text: string; hit: boolean }> {
-  const ranges = findHighlightRanges(text, queryTokens).sort((a, b) => a[0] - b[0]);
+  const ranges = findHighlightRanges(text, queryTokens, fullPhrase);
   if (!ranges.length) return [{ text, hit: false }];
 
   const parts: Array<{ text: string; hit: boolean }> = [];
