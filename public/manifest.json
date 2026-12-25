@@ -1,0 +1,10 @@
+{
+  "name": "TraCứu – Tìm đáp án nhanh",
+  "short_name": "TraCứu",
+  "description": "Tra cứu nhanh đáp án từ tài liệu PDF, Word, Excel, PowerPoint, ảnh và Google Sheets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "lang": "vi"
+}

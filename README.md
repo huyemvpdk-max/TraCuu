@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TraCứu – Ứng dụng tra cứu nhanh đáp án từ tài liệu
 
-## Getting Started
+Ứng dụng web **Next.js (React + TypeScript)** tối ưu cho cả điện thoại và máy tính, xuất tĩnh (`output: 'export'`) để triển khai nhanh lên **Firebase Hosting** hoặc **Vercel**.
 
-First, run the development server:
+## Tính năng chính
+
+- **Tích hợp sẵn bộ đề mẫu** (`src/lib/sampleData.ts`) để mở app lên là tra cứu và ôn tập được ngay.
+- **Đa dạng nguồn tài liệu**:
+  - Nạp file từ máy: **PDF**, **Word (`.docx`)**, **Excel / CSV (`.xlsx`, `.xls`, `.csv`)**, **PowerPoint (`.pptx`)**, **TXT / MD / JSON**, và **Ảnh** (OCR tiếng Việt qua `Tesseract.js`).
+  - Tải trực tiếp từ **Google Sheets** (chỉ cần chia sẻ quyền xem) hoặc **URL công khai** (`.csv`, `.txt`, `.md`, `.json`).
+  - Phân loại theo nhiều **Bộ đề / Môn học**, xóa từng file riêng lẻ.
+- **Tra cứu nhanh (Offline + Gemini AI tùy chọn)**:
+  - Tìm kiếm từ khóa tiếng Việt **offline** siêu nhanh (chuẩn hóa dấu, stopword, chấm điểm TF-IDF).
+  - Nhận diện câu hỏi trắc nghiệm `A. ... B. ... C. ... D. ...` (một hoặc nhiều đáp án trên mỗi dòng) và gợi ý đáp án đúng.
+  - Nhập **Gemini API key** trong mục **Cài đặt** để AI hiểu ý câu hỏi và đọc ảnh câu hỏi chính xác hơn (key chỉ lưu trong `localStorage` của trình duyệt).
+- **Chụp ảnh / Dán ảnh câu hỏi**:
+  - Chụp trực tiếp bằng camera điện thoại, chọn ảnh (hỗ trợ `.heic`/`.heif`), kéo-thả hoặc dán `Ctrl+V`.
+- **Ảnh bằng chứng vị trí nguồn**:
+  - Tự vẽ ảnh trang PDF gốc (tô vàng từ khóa, khoanh vùng đáp án) hoặc thẻ ảnh văn bản kèm nút **Tải PNG** và **Chia sẻ**.
+- **Lịch sử & Đánh dấu (Bookmark)**, **Ôn tập / Quiz nhanh** tự động sinh câu hỏi trắc nghiệm.
+- **Giao diện tối giản, dễ đọc**: hỗ trợ **Hệ thống / Sáng / Tối**, thanh điều hướng dưới cùng tối ưu thao tác 1 tay trên điện thoại.
+
+## Chạy thử trên máy
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build bản tĩnh
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+```
 
-## Learn More
+Thư mục xuất ra là `out/`.
 
-To learn more about Next.js, take a look at the following resources:
+## Triển khai lên Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Đẩy thư mục `tracuu-app` lên GitHub.
+2. Vào Vercel → **Add New Project** → chọn repo → bấm **Deploy** (`vercel.json` đã được cấu hình sẵn).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Triển khai lên Firebase Hosting
 
-## Deploy on Vercel
+```bash
+npm run build
+npx firebase-tools login
+npx firebase-tools init hosting   # chọn project của bạn, thư mục public là "out"
+npx firebase-tools deploy --only hosting
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tùy chỉnh bộ tài liệu tích hợp sẵn
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Mở file `src/lib/sampleData.ts` và thêm các bộ đề, file hoặc dòng nội dung của riêng bạn. Khi người dùng mở app lần đầu (hoặc bấm **Khôi phục dữ liệu mẫu** trong Cài đặt), dữ liệu này sẽ tự động được nạp vào IndexedDB.
